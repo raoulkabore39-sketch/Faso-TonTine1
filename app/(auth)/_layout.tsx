@@ -1,4 +1,4 @@
-import { Redirect } from 'expo-router';
+import { Redirect , Solt} from 'expo-router';
 import { useAuth } from '@/context/AuthContext';
 import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import { useTheme } from '@/context/ThemeContext';
@@ -22,7 +22,7 @@ export default function AuthLayout() {
     return <Redirect href="/(tabs)" />;
   }
 
-  return <Redirect href="/(auth)/landing" />;
+  return < Solt />;
 }
 
 const styles = StyleSheet.create({
