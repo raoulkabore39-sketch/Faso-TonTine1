@@ -5,6 +5,7 @@ import { useTheme } from '@/context/ThemeContext';
 import { ThemedText } from '@/components/ThemedText';
 import { Button } from '@/components/Button';
 import { LinearGradient } from 'expo-linear-gradient';
+import {useAuth} from '@/context/AuthContext';//
 import {
   Users, Wallet, ShieldCheck, Bell, TrendingUp, PiggyBank,
   ArrowRight, Sparkles, Check, Smartphone, Globe,
@@ -188,12 +189,15 @@ export default function LandingScreen() {
         <ThemedText variant="small" color={theme.muted}>
           FasoTontine v1.0.0 - Burkina Faso
         </ThemedText>
-        <TouchableOpacity onPress={() => router.push('/admin-setup')} style={styles.adminLink}>
-          <ShieldCheck size={12} color={theme.muted} />
-          <ThemedText variant="small" color={theme.muted}>
-            Configuration administrateur
-          </ThemedText>
+        {user?.role === 'admin' && (
+          <TouchableOpacity onPress={() => router.push('/admin-setup')} style={styles.adminButton}>
+            <ShieldCheck size={12} color={theme.muted} />
+            <ThemedText variant="small" color={theme.muted}>
+              Configuration administrateur
+            </ThemedText>
+          </TouchableOpacity>
         </TouchableOpacity>
+        )}
       </View>
     </ScrollView>
   );
@@ -270,5 +274,5 @@ const styles = StyleSheet.create({
   ctaSubtitle: { textAlign: 'center', marginBottom: 24, paddingHorizontal: 20 },
   ctaButtons: { gap: 12, width: '100%' },
   footer: { alignItems: 'center', paddingVertical: 16, gap: 8 },
-  adminLink: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  adminButton: { flexDirection: 'row', alignItems: 'center', gap: 4 },
 });

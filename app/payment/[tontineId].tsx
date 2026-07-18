@@ -18,7 +18,7 @@ export default function PaymentScreen() {
   const { tontineId } = useLocalSearchParams<{ tontineId: string }>();
   const router = useRouter();
   const { theme } = useTheme();
-  const { profile } = useAuth();
+  const { profile , loading:authloading} = useAuth();
   const [tontine, setTontine] = useState<any>(null);
   const [member, setMember] = useState<any>(null);
   const [beneficiary, setBeneficiary] = useState<BeneficiaryInfo | null>(null);
@@ -75,7 +75,10 @@ export default function PaymentScreen() {
       setError('Vous n\'êtes pas membre de cette tontine');
       return;
     }
-    if (!profile) return;
+    if (!profile) {
+      setError('Chargement de vos informations .....Veuillez réessayer dans un instant');
+      return;
+    }
 
     setLoading(true);
     try {

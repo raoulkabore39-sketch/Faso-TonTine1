@@ -5,7 +5,7 @@ export default function HelpScreen() {
     <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.title}>Aide et Assistance</Text>
       <Text style={styles.text}>Besoin d'aide ? Contactez notre support technique à tout moment via l'application.</Text>
-      {/* Tu peux ajouter ton numéro de téléphone ou email ici */}
+      <Text style={styles.text}>+226 57376272/61114297-raoulkabore39@gmail.com</Text>
     </ScrollView>
   );
 }
