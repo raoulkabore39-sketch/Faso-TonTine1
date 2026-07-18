@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { View, StyleSheet, ScrollView, TouchableOpacity, KeyboardAvoidingView, Platform } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import { ThemedText } from '@/components/ThemedText';
 import { Card } from '@/components/Card';
 import { Button } from '@/components/Button';
@@ -12,12 +12,86 @@ import { supabase } from '@/lib/supabase';
 import { formatFCFA } from '@/lib/theme';
 import { processContributionPayment, getCurrentBeneficiary, downloadReceipt, type BeneficiaryInfo, type Transaction } from '@/lib/payments';
 import { ChevronLeft, Smartphone, CreditCard, Banknote, Check, Wallet, Shield, AlertCircle, User, FileText, Download } from 'lucide-react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { parsePaymentSMS } from './SmsParser'; // ou '../SmsParser' si le fichier est au-dessus
+import { LinearGradient } from 'expo-linear-gradient';      
 
 export default function PaymentScreen() {
   const { tontineId } = useLocalSearchParams<{ tontineId: string }>();
+  const{ profile } = useAuth();
   const router = useRouter();
   const { theme } = useTheme();
+  const [sms, setSms] = useState('')
+const [loadingPayment, setLoadingPayment] = useState(false)
+const NUMERO_PAIEMENT = '56XXX'; // METS TON NUMERO MOOV/ORANGE ICI
+const MONTANT_ABONNEMENT = 20000;
+
+const creerDemandePaiement = async () => {
+  if(!profile) return alert("Connecte-toi d'abord")
+  // 1. On crée la demande dans supabase
+  const { error } = await supabase.from('paiements').insert({
+    user_id: profile.id,
+    tontine_id: tontineId, // important pour lier à la tontine
+    montant: MONTANT_ABONNEMENT, 
+    statut: 'en_attente'
+  })
+  if(error) return alert(error.message)
+  alert(`1. Envoie ${formatFCFA(MONTANT_ABONNEMENT)} sur le ${NUMERO_PAIEMENT}\n2. Copie le SMS de confirmation\n3. Colle-le en dessous`)
+}
+
+const validerPaiement = async () => {
+  setLoadingPayment(true)
+  const { amount, transactionId } = parsePaymentSMS(sms)
+
+  if(amount !== MONTANT_ABONNEMENT) {
+    setLoadingPayment(false)
+    return alert("Montant incorrect. Doit être 20 000 FCFA")
+  }
+
+  // Vérifier que la transaction n'a pas déjà été utilisée
+  const { data: dejaUtilise } = await supabase.from('paiements').select('id').eq('transaction_id', transactionId).maybeSingle()
+  if(dejaUtilise) {setLoadingPayment(false); return alert("Ce SMS a déjà été utilisé")}
+
+  // Chercher la demande "en_attente" pour cette tontine
+  const { data: paiement } = await supabase.from('paiements')
+    .select('*')
+    const creerDemandePaiement = async () => {
+  if(!profile) return alert("Connecte-toi d'abord") // <-- AJOUTE CETTE LIGNE
+
+  const { error } = await supabase.from('paiements').insert({
+    user_id: profile.id,
+    tontine_id: tontineId,
+    montant: MONTANT_ABONNEMENT, 
+    statut: 'en_attente'
+  })
+    .eq('user_id', profile.id)
+    .eq('tontine_id', tontineId)
+    .eq('statut', 'en_attente')
+    .maybeSingle()
+  if(!paiement) {setLoadingPayment(false); return alert("Clique d'abord sur S'abonner")}
+
+  // 1. Marquer payé
+  await supabase.from('paiements').update({statut: 'paye', transaction_id: transactionId}).eq('id', paiement.id)
+
+  // 2. Activer l'user dans la tontine
+  await supabase.from('tontine_members').update({
+    statut_paiement: 'paye',
+    const :validerPaiement = async (smsColle: string) => {
+  setLoadingPayment(true)
+  const { amount, transactionId } = parsePaymentSMS(smsColle)
+
+  if(!profile) { // <-- AJOUTE CE BLOC
+    setLoadingPayment(false)
+    return alert("Connecte-toi d'abord")
+  }
+
+  if(amount !== MONTANT_ABONNEMENT) {
+    date_paiement: new Date().toISOString()
+  }).eq('user_id', profile.id).eq('tontine_id', tontineId)
+
+  setLoadingPayment(false)
+  alert("Paiement validé! Tu es maintenant membre actif.")
+  router.back() // renvoie en arrière
+}
   const { profile , loading:authloading} = useAuth();
   const [tontine, setTontine] = useState<any>(null);
   const [member, setMember] = useState<any>(null);
@@ -292,6 +366,35 @@ export default function PaymentScreen() {
       </KeyboardAvoidingView>
     </View>
   );
+  <Card style={{ marginTop: 20 }}>
+  <ThemedText style={{ fontSize: 18, fontWeight: 'bold', marginBottom: 10 }}>
+    Payer par Moov Money / Orange Money
+  </ThemedText>
+  
+  <Button 
+    title={`1. Payer ${formatFCFA(MONTANT_ABONNEMENT)}`} 
+    onPress={creerDemandePaiement}
+    icon={<Smartphone size={16} />}
+  />
+
+  <Input 
+    style={{ marginTop: 15 }}
+    label="2. Colle ici le SMS de confirmation"
+    placeholder="Vous avez recu 20 000 FCFA..."
+    value={sms}
+    onChangeText={setSms}
+    multiline
+    numberOfLines={4}
+  />
+
+  <Button 
+    title="3. Valider le paiement" 
+    onPress={validerPaiement} 
+    loading={loadingPayment}
+    style={{ marginTop: 10 }}
+    icon={<Check size={16} />}
+  />
+</Card>
 }
 
 const styles = StyleSheet.create({
@@ -322,3 +425,4 @@ const styles = StyleSheet.create({
   receiptHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   receiptRow: { flexDirection: 'row', justifyContent: 'space-between' },
 });
+}

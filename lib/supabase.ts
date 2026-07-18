@@ -1,3 +1,28 @@
+'use client'
+import { useEffect, useState } from 'react'
+import { supabase } from '@/lib/supabase'
+
+export default function PaymentPage() {
+  const [user, setUser] = useState(null)
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      if (!data.user) {
+        window.location.href = '/login' 
+      } else {
+        setUser(data.user)
+      }
+    })
+  }, [])
+
+  if(!user) return <p> Vérification... </p>;
+   return (
+    <div>/*                                      */</div>
+   );
+  }
+
+  
+
 import { createClient } from '@supabase/supabase-js';
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL!;
@@ -129,3 +154,4 @@ export type Penalty = {
   status: string;
   created_at: string;
 };
+}
